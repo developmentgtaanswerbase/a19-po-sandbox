@@ -1,0 +1,100 @@
+name: A19 structural
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+concurrency:
+  group: a19-structural
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: ${{ github.repository_id == '1504015125' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor == github.triggering_actor && (github.actor_id == '359947833' || github.actor_id == '359767189') }}
+    environment: a19-po-execute
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs:
+      head: ${{ steps.worker.outputs.head }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - id: worker
+        run: node scripts/a19-host.mjs prepare
+        env:
+          A19_PR: ${{ inputs.pr }}
+          A19_HEAD: ${{ '' }}
+          A19_POLICY: ${{ secrets.A19_POLICY }}
+          A19_PRIVATE_KEY: ${{ secrets.A19_PRIVATE_KEY }}
+  attest:
+    needs: [prepare]
+    if: ${{ github.repository_id == '1504015125' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor == github.triggering_actor && (github.actor_id == '359947833' || github.actor_id == '359767189') }}
+    environment: a19-po-attest
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - id: worker
+        run: node scripts/a19-host.mjs attest
+        env:
+          A19_PR: ${{ inputs.pr }}
+          A19_HEAD: ${{ needs.prepare.outputs.head }}
+          A19_POLICY: ${{ secrets.A19_POLICY }}
+          A19_PRIVATE_KEY: ${{ secrets.A19_PRIVATE_KEY }}
+  execute:
+    needs: [prepare, attest]
+    if: ${{ github.repository_id == '1504015125' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor == github.triggering_actor && (github.actor_id == '359947833' || github.actor_id == '359767189') }}
+    environment: a19-po-execute
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - id: worker
+        run: node scripts/a19-host.mjs execute
+        env:
+          A19_PR: ${{ inputs.pr }}
+          A19_HEAD: ${{ needs.prepare.outputs.head }}
+          A19_POLICY: ${{ secrets.A19_POLICY }}
+          A19_PRIVATE_KEY: ${{ secrets.A19_PRIVATE_KEY }}
+  cleanup:
+    needs: [prepare, attest, execute]
+    if: ${{ always() && needs.prepare.result == 'success' && github.repository_id == '1504015125' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor == github.triggering_actor && (github.actor_id == '359947833' || github.actor_id == '359767189') }}
+    environment: a19-po-attest
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - id: worker
+        run: node scripts/a19-host.mjs cleanup
+        env:
+          A19_PR: ${{ inputs.pr }}
+          A19_HEAD: ${{ needs.prepare.outputs.head }}
+          A19_POLICY: ${{ secrets.A19_POLICY }}
+          A19_PRIVATE_KEY: ${{ secrets.A19_PRIVATE_KEY }}
