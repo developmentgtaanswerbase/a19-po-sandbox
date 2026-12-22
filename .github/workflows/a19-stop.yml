@@ -1,0 +1,79 @@
+name: A19 emergency
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        type: string
+        required: true
+      head:
+        type: string
+        required: true
+      reconcile:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+jobs:
+  revoke:
+    if: ${{ github.repository_id == '1504015125' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor == github.triggering_actor && github.actor_id == '359311353' }}
+    environment: a19-po-attest
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - id: worker
+        run: node scripts/a19-host.mjs revoke
+        env:
+          A19_PR: ${{ inputs.pr }}
+          A19_HEAD: ${{ inputs.head }}
+          A19_POLICY: ${{ secrets.A19_POLICY }}
+          A19_PRIVATE_KEY: ${{ secrets.A19_PRIVATE_KEY }}
+  checkpoint:
+    if: ${{ github.repository_id == '1504015125' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor == github.triggering_actor && github.actor_id == '359311353' }}
+    environment: a19-po-execute
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - id: worker
+        run: node scripts/a19-host.mjs checkpoint
+        env:
+          A19_PR: ${{ inputs.pr }}
+          A19_HEAD: ${{ inputs.head }}
+          A19_POLICY: ${{ secrets.A19_POLICY }}
+          A19_PRIVATE_KEY: ${{ secrets.A19_PRIVATE_KEY }}
+  reconcile:
+    needs: [checkpoint]
+    if: ${{ inputs.reconcile && github.repository_id == '1504015125' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor == github.triggering_actor && github.actor_id == '359311353' }}
+    environment: a19-po-execute
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - id: worker
+        run: node scripts/a19-host.mjs reconcile
+        env:
+          A19_PR: ${{ inputs.pr }}
+          A19_HEAD: ${{ inputs.head }}
+          A19_POLICY: ${{ secrets.A19_POLICY }}
+          A19_PRIVATE_KEY: ${{ secrets.A19_PRIVATE_KEY }}
+          A19_RECOVERY: ${{ secrets.A19_RECOVERY }}

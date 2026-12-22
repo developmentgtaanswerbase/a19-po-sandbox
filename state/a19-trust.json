@@ -1,0 +1,16 @@
+{
+  "attester": {
+    "appId": 6329186,
+    "installationId": 195811856,
+    "botId": 371923732,
+    "slug": "a19-po-attest-1504015125"
+  },
+  "executor": {
+    "appId": 6329329,
+    "installationId": 195812239,
+    "botId": 371926793,
+    "slug": "a19-po-execute-1504015125"
+  },
+  "owner": "c6944f1d2093f3fc4f7183fcca204755c09ca088059b04626551687d6bc93110",
+  "witness": null
+}

@@ -1,0 +1,15 @@
+{
+  "repositoryId": 1504015125,
+  "id": 19,
+  "version": 1,
+  "executorId": 371926793,
+  "implementerId": 359947833,
+  "reviewerId": 359767189,
+  "class": "routine-documentation",
+  "paths": [
+    "docs/sandbox/a19-proof.md"
+  ],
+  "active": true,
+  "startsAt": 1798016400000,
+  "expiresAt": 1798041600000
+}
